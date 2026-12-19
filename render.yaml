@@ -15,7 +15,5 @@ services:
         value: 0.0.0.0
       - key: STUDIO_ACCESS_CODE
         sync: false
-      - key: GEMINI_API_KEY
-        sync: false
       - key: GITHUB_TOKEN
         sync: false
