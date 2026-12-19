@@ -14,3 +14,8 @@ Deploy the private repo as a standalone Node web service using the root `render.
 - No Gemini environment variables are read. Render Free can spin down after inactivity.
 
 The app sends the login code only to the pinned Studio origin, holds it in memory, and packages no server credentials. GitHub Actions builds a signed debug APK. Set the non-secret Actions variable `STUDIO_API_URL` to your Studio HTTPS origin to build the hosted app; without it the Android app supports bundled-roster direct-crop download. A source bundle build locally: unzip, enter the project, `npm ci`, `npm test`, `npm run android:sync`.
+
+## Prompt composer
+- **Text only:** Send a visual prompt with **Generate concept**. The official, keyless Pollinations Classic route uses Sana (not the authenticated FLUX route), with a shared per-IP limit. Explicit consent is required before the text leaves Studio. Results are fictional and download-only.
+- **Photo or photo + prompt:** Local by default. Style chips set the look, and recognized terms apply lighting and optional color tint to the lower part of the portrait. This is not generative replacement of jerseys or backgrounds. To use optional Gemini for richer visual edits, the operator may set `GEMINI_API_KEY` and `GEMINI_IMAGE_ENABLED=true`, then opt in per request. Charges can apply, so leave both disabled for free-only use.
+- **Sheet:** Direct 4×4 crops bypass both text and image providers. Before/after grids still contain exactly 15 usable PNGs.
