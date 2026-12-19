@@ -52,3 +52,15 @@ On Windows the last line is `gradlew.bat assembleDebug`. Android Studio can alte
 Exact square grid coordinates and blank cell, roster ID/path validation, authorization, explicit image rights, Gemini request/provider response processing and canonical PNG output, reviewed GitHub commit/replacement, and rejection of invalid asset data. Tests stub provider responses; they do not access or charge Google or write to GitHub.
 
 References: [Gemini image API](https://ai.google.dev/gemini-api/docs/image-generation), [GitHub Contents API](https://docs.github.com/en/rest/repos/contents#create-or-update-file-contents), [Capacitor Android](https://capacitorjs.com/docs/v8/android).
+
+## Hosted Studio (Render + Android)
+
+Deploy only the separate private `ashscoreline-alt/sh-avatar-studio` repository. The root Blueprint installs and tests the packaged Node server on Render and uses `/health` as a liveness endpoint. Alternatively copy the build/start commands from `render.yaml` into a separate Render web service. Configure the following under the **new** Studio service's **Environment** tab in Render:
+
+- `STUDIO_ACCESS_CODE`: a separate, randomly generated private access code of at least 24 characters. Use a password manager. This is the only value entered in the web or hosted Android app. Provider keys are never entered in that edition of the app.
+- `GEMINI_API_KEY`: your own AI Studio key with access to the image model. Generation may incur Gemini charges.
+- `GITHUB_TOKEN`: optional fine-grained token limited to `ashscoreline-alt/sh-scoreline`, with Contents read/write. No token means PNG download works but GitHub export is disabled.
+
+The app uses the authenticated `/api/generate-avatar` and `/api/commit-avatar` routes. The Android WebView continues to load the bundled interface, not remote executable pages.
+
+Once the separate service's HTTPS URL is live, set the **non-secret repository Actions variable** `STUDIO_API_URL` to that exact origin (no path) and run **Build Android APK** via **Run workflow**. Without that Actions variable the workflow still builds the existing device-key edition. No API key or token belongs in a GitHub Actions variable, Android package, repository, or chat. Check the published APK against the live health endpoint and authenticate in the app before making a paid request or an actual commit. The free Render plan can sleep while idle.
