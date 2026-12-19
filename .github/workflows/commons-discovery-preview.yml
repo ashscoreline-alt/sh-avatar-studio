@@ -1,0 +1,64 @@
+name: Commons Discovery Preview
+on:
+  workflow_dispatch:
+    inputs:
+      resume_run_id:
+        description: Optional prior Commons preview run ID
+        type: string
+        required: false
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: commons-discovery-preview
+  cancel-in-progress: false
+jobs:
+  preview:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '22'
+      - name: Restore existing worker checkpoint
+        uses: actions/download-artifact@v5
+        with:
+          name: avatar-batch-preview
+          run-id: '50546577028'
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: previous-worker
+      - name: Restore previous discovery progress
+        if: inputs.resume_run_id != ''
+        uses: actions/download-artifact@v5
+        with:
+          name: commons-discovery-preview
+          run-id: ${{ inputs.resume_run_id }}
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: previous-discovery
+      - name: Extract Studio, worker, and discovery code
+        run: |
+          unzip -q SH-Avatar-Studio.zip
+          unzip -oq avatar-worker-bundle.zip
+          unzip -oq commons-discovery-bundle.zip
+          test -f previous-worker/data/pipeline-checkpoint.json
+          mkdir -p commons-discovery-preview
+          if test -f previous-discovery/discovery-checkpoint.json; then
+            cp previous-discovery/discovery-checkpoint.json commons-discovery-preview/
+          fi
+      - name: Test and run the preview-only batch
+        working-directory: sh-avatar-studio
+        run: |
+          npm ci
+          npm test
+          node scripts/commons-discovery.mjs ../previous-worker/data/pipeline-checkpoint.json ../commons-discovery-preview 150
+          cat ../commons-discovery-preview/report.json >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: commons-discovery-preview
+          path: commons-discovery-preview/
+          if-no-files-found: warn
+          retention-days: 30
