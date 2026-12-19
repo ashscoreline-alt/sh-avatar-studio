@@ -38,8 +38,10 @@ jobs:
           npm ci
           npm test
           npm run android:sync
-      - name: Install Android SDK
-        run: sdkmanager "platforms;android-36" "build-tools;36.0.0"
+      - name: Install Android SDK and command-line tools
+        uses: android-actions/setup-android@v3
+        with:
+          packages: 'platform-tools platforms;android-36 build-tools;36.0.0'
       - name: Compile and verify app-debug.apk
         working-directory: sh-avatar-studio/android
         run: |
