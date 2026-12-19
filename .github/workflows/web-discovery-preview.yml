@@ -1,0 +1,64 @@
+name: Web Portrait Discovery Preview
+on:
+  workflow_dispatch:
+    inputs:
+      resume_run_id:
+        description: Optional previous Web Portrait Discovery run ID
+        type: string
+        required: false
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: web-portrait-discovery-preview
+  cancel-in-progress: false
+jobs:
+  preview:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '22'
+      - name: Get existing worker ID checkpoint
+        uses: actions/download-artifact@v5
+        with:
+          name: avatar-batch-preview
+          run-id: '50546577028'
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: origin
+      - name: Resume from saved web discovery checkpoint
+        if: inputs.resume_run_id != ''
+        uses: actions/download-artifact@v5
+        with:
+          name: web-portrait-discovery-preview
+          run-id: ${{ inputs.resume_run_id }}
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: previous
+      - name: Extract source and preview worker
+        run: |
+          unzip -q SH-Avatar-Studio.zip
+          unzip -oq avatar-worker-bundle.zip
+          unzip -oq web-discovery-bundle.zip
+          mkdir -p web-preview
+          if test -f previous/web-checkpoint.json; then
+            cp previous/web-checkpoint.json web-preview/
+          fi
+          test -f origin/data/pipeline-checkpoint.json
+      - name: Test and discover across independent sources
+        working-directory: sh-avatar-studio
+        run: |
+          npm ci
+          npm test
+          node scripts/web-portrait-discovery.mjs ../origin/data/pipeline-checkpoint.json ../web-preview 150
+          cat ../web-preview/report.json >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: web-portrait-discovery-preview
+          path: web-preview/
+          if-no-files-found: warn
+          retention-days: 30
