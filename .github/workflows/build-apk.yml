@@ -33,6 +33,8 @@ jobs:
           test -f sh-avatar-studio/android/gradle/wrapper/gradle-wrapper.jar
           chmod +x sh-avatar-studio/android/gradlew
       - name: Install and test
+        env:
+          VITE_STUDIO_API_URL: ${{ vars.STUDIO_API_URL }}
         working-directory: sh-avatar-studio
         run: |
           npm ci
