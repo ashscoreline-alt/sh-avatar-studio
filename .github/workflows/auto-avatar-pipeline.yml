@@ -1,0 +1,62 @@
+name: Auto Avatar Pipeline
+on:
+  schedule:
+    - cron: '7,22,37,52 * * * *'
+  workflow_dispatch:
+    inputs:
+      publish:
+        description: Stage verified assets to Scoreline
+        type: boolean
+        default: false
+permissions:
+  contents: read
+concurrency:
+  group: scoreline-avatar-worker
+  cancel-in-progress: false
+jobs:
+  avatar-batch:
+    if: github.event_name == 'workflow_dispatch' || vars.SCORELINE_AVATAR_AUTOPUBLISH == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '22'
+      - name: Extract Studio and worker overlay
+        run: |
+          unzip -tq SH-Avatar-Studio.zip
+          unzip -q SH-Avatar-Studio.zip
+          unzip -tq avatar-worker-bundle.zip
+          unzip -oq avatar-worker-bundle.zip
+      - run: npm ci
+        working-directory: sh-avatar-studio
+      - run: npm test
+        working-directory: sh-avatar-studio
+      - if: vars.SCORELINE_AVATAR_AUTOPUBLISH != 'true' || (github.event_name == 'workflow_dispatch' && !inputs.publish)
+        run: node scripts/autonomous-avatar-worker.mjs preview ../avatar-batch-preview 150 data/avatar-preview-sources.json
+        working-directory: sh-avatar-studio
+      - if: vars.SCORELINE_AVATAR_AUTOPUBLISH != 'true' || (github.event_name == 'workflow_dispatch' && !inputs.publish)
+        uses: actions/upload-artifact@v4
+        with:
+          name: avatar-batch-preview
+          path: avatar-batch-preview
+      - if: vars.SCORELINE_AVATAR_AUTOPUBLISH == 'true' && (github.event_name == 'schedule' || inputs.publish)
+        uses: actions/checkout@v5
+        with:
+          repository: ashscoreline-alt/sh-scoreline
+          token: ${{ secrets.SCORELINE_GITHUB_TOKEN }}
+          path: scoreline-target
+      - if: vars.SCORELINE_AVATAR_AUTOPUBLISH == 'true' && (github.event_name == 'schedule' || inputs.publish)
+        run: |
+          (cd sh-avatar-studio && node scripts/autonomous-avatar-worker.mjs stage ../scoreline-target 150)
+          cd scoreline-target
+          git add -- data/master-players-registry.json data/pipeline-checkpoint.json
+          if test -d public/avatars/players && test -n "$(find public/avatars/players -maxdepth 1 -type f -print -quit)"; then
+            git add -- public/avatars/players
+          fi
+          if git diff --cached --quiet; then exit 0; fi
+          git -c user.name='Scoreline Avatar Worker' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m 'Update verified avatar assets and checkpoint'
+          git push origin HEAD
