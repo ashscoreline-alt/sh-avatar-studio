@@ -1,7 +1,15 @@
 # SH Avatar Studio
 Private, standalone photo-to-portrait PWA and Capacitor Android project. No Scoring Heroes code or live feed dependencies. The production integration is opt-in: the only writable external path is a reviewed PNG in `ashscoreline-alt/sh-scoreline:/public/avatars/players/<shPlayerId>.png` on `main`.
 
-## Run the Studio server
+## Install from GitHub (no Android Studio)
+Sign in to GitHub with access to this private repository. Open [Build Android APK](https://github.com/ashscoreline-alt/sh-avatar-studio/actions/workflows/build-apk.yml), select a successful run, and download its **app-debug** artifact. Extract the artifact ZIP and open **app-debug.apk** on Android. This is a debug-signed APK for testing, not a Play Store release. Follow your phone's prompt to allow installation from the trusted app opening the file. Separate CI runs may use different debug signing keys, so an existing debug install may need to be uninstalled before installing a newer build (this clears local settings).
+ 
+### Android Settings
+On the Android app, enter your Gemini API key and, optionally, a fine-grained GitHub token in **Settings**. The token must have **Contents: Read and write** on **ashscoreline-alt/sh-scoreline** only. The exact roster is bundled. The Android app calls Gemini and GitHub directly over HTTPS, so no Studio server, access code, or credentials embedded at build time are required. Android Keystore-backed authenticated encryption protects persisted credentials; keys are not returned to the web view, copied to browser storage, or backed up. Use the same Settings panel to remove them.
+ 
+Gemini requests use your key's quota, and Google may charge your account depending on project settings. Review the preview for the correct likeness before exporting. No commit is sent to GitHub until you explicitly confirm; replacement is opt-in. The phone needs internet for generation and commits.
+
+## Run the optional PWA server
 Requires Node.js 22 or later. The site and API can run on the same host.
 
 ```sh
@@ -38,7 +46,7 @@ cd android
 ./gradlew assembleDebug
 ```
 
-On Windows the last line is `gradlew.bat assembleDebug`. Android Studio can alternatively build the APK via **Build → Generate App Bundles or APKs → Generate APKs**. The resulting file is `android/app/build/outputs/apk/debug/app-debug.apk`. Install on a trusted Android device from Android Studio or `adb install -r <apk path>`. Enter your Studio server’s HTTPS URL when connecting. Optionally set `VITE_STUDIO_API_URL` at build time to prefill that public URL; nothing private belongs in a `VITE_` value. The Studio access code, internet, and configured server are required for Gemini generation and GitHub export in both the PWA and APK.
+On Windows the last line is `gradlew.bat assembleDebug`. Android Studio can alternatively build the APK via **Build → Generate App Bundles or APKs → Generate APKs**. The resulting file is `android/app/build/outputs/apk/debug/app-debug.apk`. Install on a trusted Android device from Android Studio or `adb install -r <apk path>`. In the APK, use Android Settings as described above. The Studio server and Studio access code apply only to the PWA.
 
 ## What the tests cover
 Exact square grid coordinates and blank cell, roster ID/path validation, authorization, explicit image rights, Gemini request/provider response processing and canonical PNG output, reviewed GitHub commit/replacement, and rejection of invalid asset data. Tests stub provider responses; they do not access or charge Google or write to GitHub.
