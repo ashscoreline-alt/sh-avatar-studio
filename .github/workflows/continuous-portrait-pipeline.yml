@@ -1,0 +1,115 @@
+name: Continuous Portrait Pipeline
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '13,43 * * * *'
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: continuous-portrait-pipeline
+  cancel-in-progress: false
+jobs:
+  batch:
+    if: vars.PORTRAIT_PIPELINE_PAUSED != 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 22
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '22'
+      - uses: actions/download-artifact@v5
+        with:
+          name: avatar-batch-preview
+          run-id: '50546577028'
+          github-token: ${{ github.token }}
+          path: origin
+      - name: Restore latest durable checkpoint
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          mkdir -p web-preview resume
+          ids=$(gh run list --workflow continuous-portrait-pipeline.yml --status completed --limit 12 --json databaseId --jq '.[].databaseId')
+          selected=''
+          for id in $ids; do
+            files=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$id/artifacts" --jq '[.artifacts[] | select(.name=="portrait-checkpoint" and .expired==false)] | length')
+            if [[ "$files" != 0 ]]; then
+              gh run download "$id" -n portrait-checkpoint -D resume
+              selected="$id"
+              break
+            fi
+          done
+          if [[ -z "$selected" ]]; then
+            gh run download 50555639388 -n web-portrait-discovery-preview -D resume
+          fi
+          test -s resume/web-checkpoint.json
+          cp resume/web-checkpoint.json web-preview/
+          if test -f resume/published-ids.json; then cp resume/published-ids.json web-preview/; fi
+      - name: Extract Studio and continuous worker
+        run: |
+          unzip -q SH-Avatar-Studio.zip
+          unzip -oq avatar-worker-bundle.zip
+          unzip -oq continuous-portrait-bundle.zip
+      - id: discovery
+        name: Search independent sources and render verified portraits
+        working-directory: sh-avatar-studio
+        run: |
+          npm ci
+          npm test
+          node scripts/web-portrait-discovery.mjs ../origin/data/pipeline-checkpoint.json ../web-preview 150
+          node -e 'let m=require("../web-preview/sheet-mapping.json");console.log("has_sheet="+(m.length>0));console.log("has_publishable="+m.some(a=>a.publishEligible===true))' >> "$GITHUB_OUTPUT"
+          cat ../web-preview/report.json >> "$GITHUB_STEP_SUMMARY"
+          cat ../web-preview/sheet-mapping.json >> "$GITHUB_STEP_SUMMARY"
+      - name: Show the preview sheet and mapping before publication
+        if: steps.discovery.outputs.has_sheet == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: preview-sheet-and-mapping
+          path: |
+            web-preview/SHEET_001.png
+            web-preview/sheet-mapping.json
+            web-preview/portraits/
+          if-no-files-found: error
+      - id: auth
+        name: Check the scoped Scoreline publishing secret
+        env:
+          SCORELINE_TOKEN: ${{ secrets.SCORELINE_GITHUB_TOKEN }}
+        run: |
+          if [[ -n "$SCORELINE_TOKEN" ]]; then echo 'ready=true' >> "$GITHUB_OUTPUT"; else echo 'ready=false' >> "$GITHUB_OUTPUT"; echo 'Scoreline credential missing; discovery and artifact upload continue.' >> "$GITHUB_STEP_SUMMARY"; fi
+      - name: Get current Scoreline files (verified tiles only)
+        if: steps.discovery.outputs.has_publishable == 'true' && steps.auth.outputs.ready == 'true'
+        uses: actions/checkout@v5
+        with:
+          repository: ashscoreline-alt/sh-scoreline
+          token: ${{ secrets.SCORELINE_GITHUB_TOKEN }}
+          path: scoreline-target
+      - name: Publish verified new PNG files and attribution
+        if: steps.discovery.outputs.has_publishable == 'true' && steps.auth.outputs.ready == 'true'
+        run: |
+          set -euo pipefail
+          (cd sh-avatar-studio && node scripts/publish-portrait-preview.mjs ../web-preview ../scoreline-target)
+          if [[ $(jq '.added | length' web-preview/local-publication-plan.json) -gt 0 ]]; then
+            cd scoreline-target
+            git add -- public/avatars/players/
+            git -c user.name=scoreline-avatar-bot -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m 'Add verified player portrait batch without replacing existing DPs'
+            git push origin HEAD
+            cd ..
+          fi
+          test -f web-preview/published-ids.json || echo '[]' > web-preview/published-ids.json
+          jq -s '(.[0]+.[1].added+.[1].existing)|unique' web-preview/published-ids.json web-preview/local-publication-plan.json > web-preview/next.json
+          mv web-preview/next.json web-preview/published-ids.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: portrait-checkpoint
+          path: |
+            web-preview/web-checkpoint.json
+            web-preview/published-ids.json
+            web-preview/report.json
+            web-preview/sheet-mapping.json
+          if-no-files-found: warn
+          retention-days: 30
