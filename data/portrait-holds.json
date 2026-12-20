@@ -1,0 +1,42 @@
+{
+  "schemaVersion": 1,
+  "runId": "50557185380",
+  "reviewed": "2026-12-20T00:23:00.555Z",
+  "holds": [
+    {
+      "candidateId": "sh_bcci_3c2267a5-45fa-4fac-8a29-9b78947f5f6c",
+      "searchName": "Virat Kohli",
+      "sheetFile": "CANDIDATE-SHEET-001.png",
+      "row": 0,
+      "col": 0,
+      "reason": "distant_field_shot",
+      "decision": "hold_until_replaced",
+      "sourcePage": "https://www.flickr.com/photos/29057345@N04/43462362334"
+    },
+    {
+      "candidateId": "sh_icc_106353",
+      "searchName": "Sultana Khatun",
+      "sheetFile": "CANDIDATE-SHEET-001.png",
+      "row": 3,
+      "col": 2,
+      "reason": "white_silhouette",
+      "decision": "hold_until_replaced",
+      "sourcePage": "https://www.icc-cricket.com/rankings/106353/sultana-khatun"
+    }
+  ],
+  "unresolved": [
+    {
+      "issue": "Wolvaardt/McCoy anchors not present together",
+      "row": 0,
+      "col": 2,
+      "possibleFiles": [
+        "CANDIDATE-SHEET-002.png",
+        "CANDIDATE-SHEET-003.png",
+        "CANDIDATE-SHEET-004.png",
+        "CANDIDATE-SHEET-005.png"
+      ]
+    }
+  ],
+  "visualApprovals": [],
+  "publishable": []
+}
