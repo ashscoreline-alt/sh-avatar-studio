@@ -41,7 +41,7 @@ jobs:
           gh run download "$id" -n portrait-checkpoint -D candidate-input
           test -s candidate-input/web-checkpoint.json
           prev=$(gh run list --workflow candidate-sheets-private.yml --status success --limit 1 --json databaseId --jq '.[0].databaseId // empty')
-          if [[ -n "$prev" ]]; then gh run download "$prev" -n private-candidate-sheets -D candidate-previous; test -s candidate-previous/seen.json; else echo '[]' > candidate-previous/seen.json; fi
+          if [[ -n "$prev" ]]; then gh run download "$prev" -n private-candidate-sheets -D candidate-previous; test -s candidate-previous/seen.json; if [[ ! -f candidate-previous/exact-country-preview-v1 ]]; then echo '[]' > candidate-previous/seen.json; fi; else echo '[]' > candidate-previous/seen.json; fi
       - name: Extract Studio and isolated preview worker
         run: |
           unzip -q SH-Avatar-Studio.zip
@@ -59,7 +59,9 @@ jobs:
         run: |
           npm ci
           node --test test/candidate-sheets.test.mjs test/country-portraits.test.mjs
+          node --input-type=module -e 'import fs from "node:fs";const p="../candidate-input/web-checkpoint.json";const j=JSON.parse(fs.readFileSync(p));if(j.activeCountry==="AFG")j.entries=Object.fromEntries(Object.entries(j.entries).filter(([,v])=>v.country==="AFG"&&Number.isInteger(v.queueOrder)));fs.writeFileSync(p,JSON.stringify(j));'
           node scripts/candidate-sheets.mjs ../candidate-input/web-checkpoint.json ../candidate-preview 150 ../candidate-previous/seen.json
+          touch ../candidate-preview/exact-country-preview-v1
           cat ../candidate-preview/candidate-report.json >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v4
         with:
