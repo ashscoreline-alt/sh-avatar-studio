@@ -5,7 +5,7 @@ services:
     plan: free
     region: singapore
     branch: main
-    buildCommand: unzip -tq SH-Avatar-Studio-16.zip && unzip -oq SH-Avatar-Studio-16.zip && cd sh-avatar-studio && npm ci --include=dev && npm test && npm run build
+    buildCommand: unzip -tq SH-Avatar-Studio-Creative.zip && unzip -oq SH-Avatar-Studio-Creative.zip && cd sh-avatar-studio && npm ci --include=dev && npm test && npm run build
     startCommand: cd sh-avatar-studio && npm start
     healthCheckPath: /health
     envVars:
