@@ -55,7 +55,7 @@ jobs:
           unzip -oq avatar-worker-bundle.zip
           unzip -oq continuous-portrait-bundle.zip
           unzip -oq portrait-quality-v2.zip
-          unzip -oq country-avatar-v2.zip
+          unzip -oq country-avatar-v3.zip
           test -s data/portrait-holds.json
       - uses: actions/setup-python@v5
         with:
@@ -121,6 +121,7 @@ jobs:
             web-preview/web-checkpoint.json
             web-preview/published-ids.json
             web-preview/report.json
+            web-preview/afghanistan-unresolved.json
             web-preview/sheet-mapping.json
           if-no-files-found: warn
           retention-days: 30
