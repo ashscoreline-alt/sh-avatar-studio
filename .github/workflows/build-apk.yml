@@ -4,7 +4,7 @@ on:
   push:
     branches: [main]
     paths:
-      - 'SH-Avatar-Studio-16.zip'
+      - 'SH-Avatar-Studio-Creative.zip'
       - '.github/workflows/build-apk.yml'
 permissions:
   contents: read
@@ -28,8 +28,8 @@ jobs:
           java-version: 21
       - name: Extract the versioned Studio source package
         run: |
-          unzip -tq SH-Avatar-Studio-16.zip
-          unzip -q SH-Avatar-Studio-16.zip
+          unzip -tq SH-Avatar-Studio-Creative.zip
+          unzip -q SH-Avatar-Studio-Creative.zip
           test -f sh-avatar-studio/android/gradle/wrapper/gradle-wrapper.jar
           chmod +x sh-avatar-studio/android/gradlew
       - name: Install and test
@@ -52,6 +52,7 @@ jobs:
           unzip -p "$apk" 'assets/public/assets/*.js' | grep -F 'https://sh-avatar-studio.onrender.com/?view=mobile' >/dev/null
           tools="${ANDROID_HOME:-${ANDROID_SDK_ROOT:?Android SDK path missing}}/build-tools/36.0.0"
           "$tools/apksigner" verify "$apk"
+          "$tools/aapt" dump permissions "$apk" | grep "android.permission.RECORD_AUDIO"
           "$tools/aapt" dump badging "$apk" | grep "^package: name='com.shscoreline.avatarstudio'"
       - uses: actions/upload-artifact@v4
         with:
