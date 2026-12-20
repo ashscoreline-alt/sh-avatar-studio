@@ -46,6 +46,13 @@ jobs:
         run: |
           unzip -q SH-Avatar-Studio.zip
           unzip -oq candidate-preview-bundle.zip
+          unzip -oq portrait-quality-v2.zip
+          test -s data/portrait-holds.json
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install original-image headshot detector
+        run: python -m pip install --disable-pip-version-check -r sh-avatar-studio/portrait-quality-requirements.txt
       - name: Verify tests and render unverified candidate previews
         working-directory: sh-avatar-studio
         run: |
