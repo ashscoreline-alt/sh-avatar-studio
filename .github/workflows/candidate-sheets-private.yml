@@ -47,7 +47,7 @@ jobs:
           unzip -q SH-Avatar-Studio.zip
           unzip -oq candidate-preview-bundle.zip
           unzip -oq portrait-quality-v2.zip
-          unzip -oq country-avatar-v3.zip
+          unzip -oq SH-Studio-Portrait-Standard.zip
           test -s data/portrait-holds.json
       - uses: actions/setup-python@v5
         with:
@@ -58,7 +58,7 @@ jobs:
         working-directory: sh-avatar-studio
         run: |
           npm ci
-          node --test test/candidate-sheets.test.mjs test/country-portraits.test.mjs
+          node --test test/candidate-sheets.test.mjs test/country-portraits.test.mjs test/strict-studio.test.mjs
           node --input-type=module -e 'import fs from "node:fs";const p="../candidate-input/web-checkpoint.json";const j=JSON.parse(fs.readFileSync(p));if(j.activeCountry==="AFG")j.entries=Object.fromEntries(Object.entries(j.entries).filter(([,v])=>v.country==="AFG"&&Number.isInteger(v.queueOrder)));fs.writeFileSync(p,JSON.stringify(j));'
           node scripts/candidate-sheets.mjs ../candidate-input/web-checkpoint.json ../candidate-preview 150 ../candidate-previous/seen.json
           touch ../candidate-preview/exact-country-preview-v1
