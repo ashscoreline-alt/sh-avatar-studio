@@ -26,6 +26,7 @@ jobs:
         run: |
           unzip -oq portrait-quality-bundle.zip
           node --test sh-avatar-studio/test/portrait-audit.test.mjs
+          jq -r '.[] | [.sheetFile,.row,.col,.candidateId,.searchName] | @tsv' inspected/candidate-mapping.json
           node sh-avatar-studio/scripts/portrait-audit.mjs inspected/candidate-mapping.json audit
           mkdir -p data
           if test -e data/portrait-holds.json; then
