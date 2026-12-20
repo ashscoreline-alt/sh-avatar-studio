@@ -47,6 +47,7 @@ jobs:
           unzip -q SH-Avatar-Studio.zip
           unzip -oq candidate-preview-bundle.zip
           unzip -oq portrait-quality-v2.zip
+          unzip -oq country-avatar-v2.zip
           test -s data/portrait-holds.json
       - uses: actions/setup-python@v5
         with:
@@ -57,7 +58,7 @@ jobs:
         working-directory: sh-avatar-studio
         run: |
           npm ci
-          node --test test/candidate-sheets.test.mjs
+          node --test test/candidate-sheets.test.mjs test/country-portraits.test.mjs
           node scripts/candidate-sheets.mjs ../candidate-input/web-checkpoint.json ../candidate-preview 150 ../candidate-previous/seen.json
           cat ../candidate-preview/candidate-report.json >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v4
