@@ -47,7 +47,7 @@ jobs:
           unzip -q SH-Avatar-Studio.zip
           unzip -oq candidate-preview-bundle.zip
           unzip -oq portrait-quality-v2.zip
-          unzip -oq country-avatar-v2.zip
+          unzip -oq country-avatar-v3.zip
           test -s data/portrait-holds.json
       - uses: actions/setup-python@v5
         with:
