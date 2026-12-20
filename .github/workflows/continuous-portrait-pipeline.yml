@@ -54,6 +54,15 @@ jobs:
           unzip -q SH-Avatar-Studio.zip
           unzip -oq avatar-worker-bundle.zip
           unzip -oq continuous-portrait-bundle.zip
+          unzip -oq portrait-quality-v2.zip
+          test -s data/portrait-holds.json
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install and test original-image quality detection
+        run: |
+          python -m pip install --disable-pip-version-check -r sh-avatar-studio/portrait-quality-requirements.txt
+          python sh-avatar-studio/test/test_portrait_quality.py
       - id: discovery
         name: Search independent sources and render verified portraits
         working-directory: sh-avatar-studio
