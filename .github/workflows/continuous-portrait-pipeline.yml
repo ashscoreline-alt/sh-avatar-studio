@@ -55,7 +55,7 @@ jobs:
           unzip -oq avatar-worker-bundle.zip
           unzip -oq continuous-portrait-bundle.zip
           unzip -oq portrait-quality-v2.zip
-          unzip -oq country-avatar-v3.zip
+          unzip -oq SH-Studio-Portrait-Standard.zip
           test -s data/portrait-holds.json
       - uses: actions/setup-python@v5
         with:
@@ -70,8 +70,8 @@ jobs:
         run: |
           npm ci
           npm test
-          node --test test/country-portraits.test.mjs
-          node scripts/web-portrait-discovery.mjs ../origin/data/pipeline-checkpoint.json ../web-preview 120
+          node --test test/country-portraits.test.mjs test/strict-studio.test.mjs
+          node scripts/web-portrait-discovery.mjs ../origin/data/pipeline-checkpoint.json ../web-preview 112
           node -e 'let m=require("../web-preview/sheet-mapping.json");console.log("has_sheet="+(m.length>0));console.log("has_publishable="+m.some(a=>a.publishEligible===true))' >> "$GITHUB_OUTPUT"
           cat ../web-preview/report.json >> "$GITHUB_STEP_SUMMARY"
           cat ../web-preview/sheet-mapping.json >> "$GITHUB_STEP_SUMMARY"
