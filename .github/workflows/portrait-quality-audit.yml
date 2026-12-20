@@ -1,0 +1,74 @@
+name: Portrait Quality Audit
+on:
+  workflow_dispatch:
+permissions:
+  actions: read
+  contents: write
+concurrency:
+  group: portrait-quality-audit
+  cancel-in-progress: false
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '22'
+      - uses: actions/download-artifact@v5
+        with:
+          name: private-candidate-sheets
+          run-id: '50557185380'
+          github-token: ${{ github.token }}
+          path: inspected
+      - name: Resolve the three exact slots and persist HOLD IDs
+        run: |
+          unzip -oq portrait-quality-bundle.zip
+          node --test sh-avatar-studio/test/portrait-audit.test.mjs
+          node sh-avatar-studio/scripts/portrait-audit.mjs inspected/candidate-mapping.json audit
+          mkdir -p data
+          if test -e data/portrait-holds.json; then
+            jq -s '.[1] + {holds: ((.[0].holds + .[1].holds) | unique_by(.candidateId))}' data/portrait-holds.json audit/portrait-holds.json > data/portrait-holds.new
+            mv data/portrait-holds.new data/portrait-holds.json
+          else
+            cp audit/portrait-holds.json data/portrait-holds.json
+          fi
+          git add -- data/portrait-holds.json
+          if ! git diff --cached --quiet; then
+            git -c user.name=portrait-quality-bot -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m 'Record three portrait exclusions from run 50557185380'
+            git push origin HEAD
+          fi
+          jq '{holds, visuallyApproved: (.visualApprovals|length), eligibleForPublish: (.publishable|length)}' audit/portrait-holds.json >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Exercise the face and silhouette gate in the runner
+        run: |
+          python -m pip install --disable-pip-version-check -r sh-avatar-studio/portrait-quality-requirements.txt
+          python - <<'PY'
+          from pathlib import Path
+          import json, subprocess, sys, io
+          from PIL import Image
+          script='sh-avatar-studio/scripts/portrait_quality.py'
+          def gate(b):
+              return json.loads(subprocess.check_output([sys.executable,script],input=b))
+          blank=io.BytesIO()
+          Image.new('RGB',(512,512),'white').save(blank,format='PNG')
+          assert gate(blank.getvalue())['reason']=='blank_or_white_silhouette'
+          ledger=json.loads(Path('audit/portrait-holds.json').read_text())
+          checks=[]
+          for row in ledger['holds']:
+              p=Path('inspected')/'candidate-tiles'/row['tileFile'] if 'tileFile' in row else Path('inspected')/'candidate-tiles'/('candidate-'+row['candidateId']+'.png')
+              r=gate(p.read_bytes())
+              checks.append({'candidateId':row['candidateId'],'actualGate':r})
+          Path('audit/gate-observed.json').write_text(json.dumps(checks,indent=2))
+          print(json.dumps(checks))
+          PY
+          cat audit/gate-observed.json >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: portrait-quality-audit
+          path: audit/
+          if-no-files-found: warn
