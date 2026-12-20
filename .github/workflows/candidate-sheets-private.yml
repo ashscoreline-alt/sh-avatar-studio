@@ -1,0 +1,76 @@
+name: Private Candidate Sheets
+on:
+  workflow_dispatch:
+    inputs:
+      discovery_run_id:
+        description: Optional Continuous Portrait Pipeline run ID
+        type: string
+        required: false
+  schedule:
+    - cron: '24,54 * * * *'
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: private-candidate-sheets
+  cancel-in-progress: false
+jobs:
+  private-preview:
+    if: vars.PORTRAIT_PIPELINE_PAUSED != 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '22'
+      - name: Restore latest source candidates and previous preview ledger
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REQUESTED: ${{ inputs.discovery_run_id }}
+        run: |
+          set -euo pipefail
+          mkdir -p candidate-input candidate-previous
+          id="$REQUESTED"
+          if [[ -z "$id" ]]; then
+            id=$(gh run list --workflow continuous-portrait-pipeline.yml --status success --limit 1 --json databaseId --jq '.[0].databaseId // empty')
+          fi
+          [[ "$id" =~ ^[0-9]+$ ]]
+          gh run download "$id" -n portrait-checkpoint -D candidate-input
+          test -s candidate-input/web-checkpoint.json
+          prev=$(gh run list --workflow candidate-sheets-private.yml --status success --limit 1 --json databaseId --jq '.[0].databaseId // empty')
+          if [[ -n "$prev" ]]; then gh run download "$prev" -n private-candidate-sheets -D candidate-previous; test -s candidate-previous/seen.json; else echo '[]' > candidate-previous/seen.json; fi
+      - name: Extract Studio and isolated preview worker
+        run: |
+          unzip -q SH-Avatar-Studio.zip
+          unzip -oq candidate-preview-bundle.zip
+      - name: Verify tests and render unverified candidate previews
+        working-directory: sh-avatar-studio
+        run: |
+          npm ci
+          node --test test/candidate-sheets.test.mjs
+          node scripts/candidate-sheets.mjs ../candidate-input/web-checkpoint.json ../candidate-preview 150 ../candidate-previous/seen.json
+          cat ../candidate-preview/candidate-report.json >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: private-candidate-sheets
+          path: candidate-preview/
+          if-no-files-found: error
+          retention-days: 30
+  verify-credential:
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Check access to the exact publishing repository without writing
+        env:
+          GH_TOKEN: ${{ secrets.SCORELINE_GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          if [[ -z "$GH_TOKEN" ]]; then echo 'Scoreline publishing credential not configured' >> "$GITHUB_STEP_SUMMARY"; exit 0; fi
+          full=$(gh api repos/ashscoreline-alt/sh-scoreline --jq .full_name)
+          test "$full" = 'ashscoreline-alt/sh-scoreline'
+          gh api 'repos/ashscoreline-alt/sh-scoreline/contents' --silent
+          echo 'Scoreline credential authenticated against the intended repository. No write attempted.' >> "$GITHUB_STEP_SUMMARY"
