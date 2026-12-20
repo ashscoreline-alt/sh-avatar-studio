@@ -4,7 +4,7 @@ on:
   push:
     branches: [main]
     paths:
-      - 'SH-Avatar-Studio-Creative.zip'
+      - 'SH-Avatar-Studio-Media.zip'
       - '.github/workflows/build-apk.yml'
 permissions:
   contents: read
@@ -28,8 +28,8 @@ jobs:
           java-version: 21
       - name: Extract the versioned Studio source package
         run: |
-          unzip -tq SH-Avatar-Studio-Creative.zip
-          unzip -q SH-Avatar-Studio-Creative.zip
+          unzip -tq SH-Avatar-Studio-Media.zip
+          unzip -q SH-Avatar-Studio-Media.zip
           test -f sh-avatar-studio/android/gradle/wrapper/gradle-wrapper.jar
           chmod +x sh-avatar-studio/android/gradlew
       - name: Install and test
