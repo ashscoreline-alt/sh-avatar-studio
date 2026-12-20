@@ -4,7 +4,7 @@ on:
   push:
     branches: [main]
     paths:
-      - 'SH-Avatar-Studio.zip'
+      - 'SH-Avatar-Studio-16.zip'
       - '.github/workflows/build-apk.yml'
 permissions:
   contents: read
@@ -28,13 +28,13 @@ jobs:
           java-version: 21
       - name: Extract the versioned Studio source package
         run: |
-          unzip -tq SH-Avatar-Studio.zip
-          unzip -q SH-Avatar-Studio.zip
+          unzip -tq SH-Avatar-Studio-16.zip
+          unzip -q SH-Avatar-Studio-16.zip
           test -f sh-avatar-studio/android/gradle/wrapper/gradle-wrapper.jar
           chmod +x sh-avatar-studio/android/gradlew
       - name: Install and test
         env:
-          VITE_STUDIO_API_URL: ${{ vars.STUDIO_API_URL }}
+          VITE_STUDIO_API_URL: 'https://sh-avatar-studio.onrender.com/?view=mobile'
         working-directory: sh-avatar-studio
         run: |
           npm ci
@@ -49,6 +49,7 @@ jobs:
         run: |
           ./gradlew --no-daemon assembleDebug
           apk=app/build/outputs/apk/debug/app-debug.apk
+          unzip -p "$apk" 'assets/public/assets/*.js' | grep -F 'https://sh-avatar-studio.onrender.com/?view=mobile' >/dev/null
           tools="${ANDROID_HOME:-${ANDROID_SDK_ROOT:?Android SDK path missing}}/build-tools/36.0.0"
           "$tools/apksigner" verify "$apk"
           "$tools/aapt" dump badging "$apk" | grep "^package: name='com.shscoreline.avatarstudio'"
