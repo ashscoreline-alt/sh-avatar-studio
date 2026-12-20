@@ -1,6 +1,11 @@
 name: Portrait Quality Audit
 on:
   workflow_dispatch:
+    inputs:
+      second_sheet:
+        description: Optional exact filename of the second rejected sheet
+        required: false
+        type: string
 permissions:
   actions: read
   contents: write
@@ -23,11 +28,13 @@ jobs:
           github-token: ${{ github.token }}
           path: inspected
       - name: Resolve the three exact slots and persist HOLD IDs
+        env:
+          SECOND_SHEET: ${{ inputs.second_sheet }}
         run: |
-          unzip -oq portrait-quality-bundle.zip
+          unzip -oq portrait-quality-v2.zip
           node --test sh-avatar-studio/test/portrait-audit.test.mjs
           jq -r '.[] | [.sheetFile,.row,.col,.candidateId,.searchName] | @tsv' inspected/candidate-mapping.json
-          node sh-avatar-studio/scripts/portrait-audit.mjs inspected/candidate-mapping.json audit
+          node sh-avatar-studio/scripts/portrait-audit.mjs inspected/candidate-mapping.json audit "$SECOND_SHEET"
           mkdir -p data
           if test -e data/portrait-holds.json; then
             jq -s '.[1] + {holds: ((.[0].holds + .[1].holds) | unique_by(.candidateId))}' data/portrait-holds.json audit/portrait-holds.json > data/portrait-holds.new
